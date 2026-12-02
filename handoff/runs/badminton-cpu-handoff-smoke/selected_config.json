@@ -1,0 +1,15 @@
+{
+  "config": {
+    "d_model": 32,
+    "player_dim": 16,
+    "layers": 1,
+    "heads": 4,
+    "dropout": 0.1,
+    "use_player": true,
+    "lr": 0.0003,
+    "zone_weight": 1.0,
+    "end_weight": 0.3
+  },
+  "validation_shot_nll": 2.063632011413574,
+  "sweep_runs_completed": 1
+}

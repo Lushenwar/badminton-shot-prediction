@@ -1,0 +1,5 @@
+2026-12-02 20:05:22,746 Examples by split: {'train': 256, 'validation': 256, 'test': 256, 'demo': 256}
+2026-12-02 20:05:25,082 sweep_0 epoch=1 train_loss=5.5350 val_shot_nll=2.0636
+2026-12-02 20:05:25,497 ablation epoch=1 train_loss=5.3188 val_shot_nll=2.0808
+2026-12-02 20:05:25,854 ensemble_seed17 epoch=1 train_loss=5.5350 val_shot_nll=2.0636
+2026-12-02 20:06:43,318 Campaign finished; results saved to ../badminton-cpu-handoff-smoke

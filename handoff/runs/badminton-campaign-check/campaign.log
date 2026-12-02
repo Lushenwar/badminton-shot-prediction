@@ -1,0 +1,4 @@
+2026-12-02 19:02:44,970 Examples by split: {'train': 256, 'validation': 256, 'test': 256, 'demo': 256}
+2026-12-02 19:02:47,380 sweep_0 epoch=1 train_loss=5.5441 val_shot_nll=2.0640
+2026-12-02 19:02:47,715 ablation epoch=1 train_loss=5.3023 val_shot_nll=2.0813
+2026-12-02 19:02:48,016 ensemble_seed17 epoch=1 train_loss=5.5441 val_shot_nll=2.0640

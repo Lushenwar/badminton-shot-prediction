@@ -1,0 +1,5 @@
+dataset,field,missing_rows,equal_pairs,decreasing_pairs,rallies_with_nonincreasing_pair
+ShuttleSet,frame_num,0,205,35,203
+ShuttleSet,time_seconds,0,5890,30,2671
+ShuttleSet22,frame_num,0,193,123,268
+ShuttleSet22,time_seconds,0,8185,114,3713

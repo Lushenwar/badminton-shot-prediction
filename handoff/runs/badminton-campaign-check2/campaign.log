@@ -1,0 +1,5 @@
+2026-12-02 19:05:57,061 Examples by split: {'train': 256, 'validation': 256, 'test': 256, 'demo': 256}
+2026-12-02 19:05:58,905 sweep_0 epoch=1 train_loss=5.5441 val_shot_nll=2.0640
+2026-12-02 19:05:59,212 ablation epoch=1 train_loss=5.3023 val_shot_nll=2.0813
+2026-12-02 19:05:59,533 ensemble_seed17 epoch=1 train_loss=5.5441 val_shot_nll=2.0640
+2026-12-02 19:06:26,034 Campaign finished; results saved to ../badminton-campaign-check2
