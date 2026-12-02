@@ -9,17 +9,17 @@ Matches, not strokes, were split into train, validation, test and demo groups. S
 | Population | Method | Top-1 | Top-3 | Shot NLL | Zone NLL | Zone accuracy | End AUC |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | test | global | 0.483 | 0.902 | 1.195 | 2.182 | 0.195 | 0.548 |
-| demo | global | 0.481 | 0.937 | 1.190 | 2.207 | 0.196 | 0.564 |
+| demo | global | 0.481 | 0.937 | 1.190 | 2.200 | 0.201 | 0.564 |
 | test | per_player | 0.498 | 0.897 | 1.226 | 2.243 | 0.207 | 0.580 |
-| demo | per_player | 0.485 | 0.932 | 1.179 | 2.215 | 0.197 | 0.568 |
+| demo | per_player | 0.485 | 0.932 | 1.179 | 2.205 | 0.203 | 0.568 |
 | test | ablation | 0.511 | 0.922 | 1.139 | 2.094 | 0.282 | 0.596 |
-| demo | ablation | 0.498 | 0.941 | 1.154 | 2.262 | 0.182 | 0.624 |
+| demo | ablation | 0.510 | 0.940 | 1.150 | 2.098 | 0.289 | 0.618 |
 | test | ensemble | 0.533 | 0.926 | 1.112 | 2.065 | 0.290 | 0.633 |
-| demo | ensemble | 0.513 | 0.940 | 1.121 | 2.268 | 0.193 | 0.625 |
+| demo | ensemble | 0.519 | 0.944 | 1.114 | 2.048 | 0.304 | 0.628 |
 | test | single_seed | 0.526 | 0.923 | 1.130 | 2.083 | 0.284 | 0.629 |
-| demo | single_seed | 0.519 | 0.938 | 1.128 | 2.287 | 0.196 | 0.622 |
+| demo | single_seed | 0.522 | 0.944 | 1.124 | 2.065 | 0.306 | 0.620 |
 
-Full population counts and metrics are in `outputs/results.csv`; the split and demo URLs are in `data/splits.json`. On the demo matches the ensemble's landing-zone NLL is higher than each baseline's. Its shot top-3 accuracy is lower than the no-player ablation's. The demo frames were checked for strictly increasing order within rallies, but playback, synchronization and video reuse rights require separate verification. The audit is in `outputs/audit/shuttleset_data_audit.md`.
+Demo matches 13 and 19 number left/right zones on the near half from the camera's view while most training matches mirror them, so their near-half zone codes are mirrored into the training convention before prediction and scoring (`tools/fix_demo_zones.py`). Full population counts and metrics are in `outputs/results.csv`; the split and demo URLs are in `data/splits.json`. On the demo matches the ensemble's landing-zone NLL is higher than each baseline's. Its shot top-3 accuracy is lower than the no-player ablation's. The demo frames were checked for strictly increasing order within rallies, but playback, synchronization and video reuse rights require separate verification. The audit is in `outputs/audit/shuttleset_data_audit.md`.
 
 ## CPU inference
 

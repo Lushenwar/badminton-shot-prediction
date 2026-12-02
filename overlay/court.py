@@ -112,11 +112,10 @@ def label_convention(match_id, pixels):
 
 
 def prediction_flips(convention):
-    """(flip_far, flip_near) for drawing the MODEL's predicted codes.
-    Trained mostly on 'mirrored' matches, the ensemble's codes in a 'camera_fixed' match line up
-    with the mirrored labels on both halves. Chosen on validation match ShuttleSet:15 (zone NLL
-    2.10 mirrored vs 2.19 as labeled); 'mirrored' test/val matches favour as labeled."""
-    return (True, True) if convention == 'camera_fixed' else (False, True)
+    """(flip_far, flip_near) for drawing the MODEL's predicted codes. The model speaks the training
+    ('mirrored') convention; tools/fix_demo_zones.py maps camera_fixed demo inputs into it (near half
+    flipped) before predicting, so predictions draw the same way for every match."""
+    return (False, True)
 
 
 def label_flips(convention):
