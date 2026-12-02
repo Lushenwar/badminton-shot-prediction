@@ -1,5 +1,9 @@
 # Badminton next-shot prediction
 
+[![Next-shot predictions on held-out match footage](assets/demo/match13_1191.gif)](outputs/videos/match13_1191_final.mp4)
+
+*Live predictions on a held-out match. Click for the full 1080p clip.*
+
 This model predicts the next shot type, annotated landing area (codes 1–16), and whether that recorded shot ends the rally. It uses past stroke types, area codes, player identity, score and rally order. Raw screen coordinates are excluded from model inputs. It does not estimate a 12×24 heatmap or meter distances.
 
 ## Evaluation
