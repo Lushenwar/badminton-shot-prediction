@@ -43,3 +43,57 @@ Figures in `outputs/figures/` cover test calibration, test model comparisons, a 
 Clone `https://github.com/wywyWang/CoachAI-Projects` beside this repository and check out revision `45517f7d4cb936b03f3eabf939cc7959d39226fe`. For a new CUDA run, choose a fresh output directory, for example `python -m src.campaign --source ../shuttle-source --output outputs/reproduction-run --no-record`. The command refuses to overwrite existing campaign results. `--max-hours` limits training wall time; checkpoints, progress logs and curves are saved in the selected output directory. Omit `--no-record` when recording evidence in Qualia. The UMAP map uses one seed's learned player embeddings and its cluster statistics use training matches. A player swap changes only the query identity while retaining observed history; it is a model counterfactual, not evidence of causal player behavior.
 
 Folders: `src/` contains loading, model, training, evaluation, inference and analysis; `data/` contains the mapping and split; `config/` contains defaults; `outputs/` contains checkpoints, audit, metrics, figures and demo predictions. Only demo-match pixel coordinates and homography metadata are retained from the raw spatial data. The source repository's MIT license is copied to `data/upstream_LICENSE.txt`; broadcast-video rights require separate verification.
+
+## Demo video overlay
+
+The model's next-shot predictions are drawn over broadcast footage of held-out demo match 13 (Momota vs Axelsen, Malaysia Masters 2020). The match was never used for training or model selection. Final clips, at 0.75x speed and 1080p:
+
+- [`outputs/videos/match13_695_final.mp4`](outputs/videos/match13_695_final.mp4)
+- [`outputs/videos/match13_3238_final.mp4`](outputs/videos/match13_3238_final.mp4)
+- [`outputs/videos/match13_1191_final.mp4`](outputs/videos/match13_1191_final.mp4)
+
+**Card:** a card under the score bug shows the next player's top three predicted shot types. Each prediction uses only the strokes before it. When the shot happens, a green check marks a correct top call and a grey cross marks a miss. If the actual shot is outside the top three, it appears in a fourth row. The header keeps a running tally of correct calls.
+
+**Floor glow:** a soft glow shows the predicted landing depth (front, mid or back) and leans toward the more likely side of the court. Its position comes from the model's landing-zone probabilities times P(zone | top shot type), which is computed from the training matches (`data/zone_given_shot.csv`). Players are cut out of the glow using cached YOLOv8n-seg person masks.
+
+Each element was added only after it beat a majority baseline on match 13 (678 predictions):
+
+| Call | Model | Always guessing the most common answer |
+| --- | ---: | ---: |
+| Depth (front / mid / back) | 56.2% | 38.3% |
+| Court side, all calls | 65.5% | 54.3% |
+| Court side, model leans at least 60% (56% of calls) | 77.9% | 53.9% |
+
+Direction relative to the hitter (straight / middle / cross) was tried and dropped: at 25% it was worse than always guessing straight.
+
+**Pipeline:**
+- `tools/align.py`: syncs the annotations to the video.
+- `overlay/court.py`: court geometry, zones and camera-cut detection.
+- `overlay/people.py`: player segmentation.
+- `overlay/render.py`: draws the overlay.
+
+Render a clip with `python -m overlay.render --match 13 --start 695 --duration 10 --out outputs/videos/clip.mp4`. This needs `videos/match13.mp4`, which is not in the repo; download it yourself from the BWF TV stream listed in `data/splits.json`. Broadcast footage belongs to BWF and is shown for demonstration only.
+
+## Dataset and citation
+
+This project uses **ShuttleSet** (KDD 2023), a human-annotated, stroke-level badminton singles dataset from the CoachAI Projects repository by the Advanced Database System Laboratory, National Yang Ming Chiao Tung University:
+
+- Repository: https://github.com/wywyWang/CoachAI-Projects (dataset folder: [`ShuttleSet`](https://github.com/wywyWang/CoachAI-Projects/tree/main/ShuttleSet), revision `45517f7d4cb936b03f3eabf939cc7959d39226fe`)
+- Paper: Wei-Yao Wang, Yung-Chang Huang, Tsi-Ui Ik, Wen-Chih Peng, "ShuttleSet: A Human-Annotated Stroke-Level Singles Dataset for Badminton Tactical Analysis", KDD 2023, https://arxiv.org/abs/2306.04948
+
+The dataset is MIT-licensed; the license is copied to `data/upstream_LICENSE.txt`. If you use this work, please cite ShuttleSet:
+
+```bibtex
+@inproceedings{ShuttleSet,
+  author       = {Wei{-}Yao Wang and
+                  Yung{-}Chang Huang and
+                  Tsi{-}Ui Ik and
+                  Wen{-}Chih Peng},
+  title        = {ShuttleSet: {A} Human-Annotated Stroke-Level Singles Dataset for Badminton
+                  Tactical Analysis},
+  booktitle    = {{KDD}},
+  pages        = {5126--5136},
+  publisher    = {{ACM}},
+  year         = {2023}
+}
+```
