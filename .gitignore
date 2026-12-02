@@ -3,3 +3,8 @@ __pycache__/
 .venv/
 outputs/smoke/
 .ipynb_checkpoints/
+
+# broadcast footage: never commit (public repo)
+videos/
+outputs/videos/
+outputs/alignment/
