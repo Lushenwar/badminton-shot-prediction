@@ -8,6 +8,9 @@ video_time = frame_num / annotation_fps + offset.  Keys in the window:
   , .  -/+ 1 frame    [ ]  -/+ 0.5 s    - =  -/+ 5 s    s  save    q  quit
 """
 import argparse
+import json
+import re
+import sys
 from pathlib import Path
 import cv2
 import numpy as np
@@ -15,6 +18,7 @@ import pandas as pd
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 CONFIG = ROOT / 'config/matches.yaml'
 PIXELS = ROOT / 'outputs/demo_predictions/demo_pixel_coordinates.csv'
 OUT = ROOT / 'outputs/alignment'
@@ -24,9 +28,20 @@ ANNOTATION_RES = (1280, 720)
 TILE = (640, 360)
 
 
+def raw_labels(match):
+    """landing_area / lose_reason / getpoint_player per stroke, from the raw ShuttleSet set CSVs."""
+    meta = {d['match_id']: d for d in json.loads((ROOT / 'data/splits.json').read_text())['demo_metadata']}
+    folder = ROOT / 'data/raw/shuttle-source/ShuttleSet/set' / meta[f'ShuttleSet:{match}']['folder']
+    sets = [pd.read_csv(f).assign(set_num=int(re.findall(r'\d+', f.stem)[0])) for f in sorted(folder.glob('set*.csv'))]
+    raw = pd.concat(sets)[['set_num', 'rally', 'ball_round', 'landing_area', 'lose_reason', 'getpoint_player']]
+    return raw.astype({'rally': int, 'ball_round': float})
+
+
 def load_strokes(match):
     p = pd.read_csv(PIXELS)
-    p = p[p.match_id == f'ShuttleSet:{match}'].sort_values(['set_num', 'rally', 'ball_round']).reset_index(drop=True)
+    p = p[p.match_id == f'ShuttleSet:{match}'].astype({'rally': int})
+    p = p.merge(raw_labels(match), on=['set_num', 'rally', 'ball_round'], how='left', validate='one_to_one')
+    p = p.sort_values(['set_num', 'rally', 'ball_round']).reset_index(drop=True)
     bad = p.groupby(['set_num', 'rally']).frame_num.transform(lambda s: (s.diff() <= 0).any())
     return p[~bad].reset_index(drop=True)
 
@@ -56,6 +71,19 @@ def dot(img, x, y, scale, color, r=10):
         c = (int(x * scale[0]), int(y * scale[1]))
         cv2.circle(img, c, r, color, 3, cv2.LINE_AA)
         cv2.circle(img, c, 3, color, -1, cv2.LINE_AA)
+
+
+def wide_starts(video, strokes, firsts, fps, offset, scale, match, n=3):
+    """First strokes of n rallies, spread over the match, whose frame shows the wide camera."""
+    from overlay.court import is_wide, meters_to_video
+    H = meters_to_video(f'ShuttleSet:{match}', scale)
+    picks = []
+    for start in np.linspace(0, len(firsts), n, endpoint=False, dtype=int):
+        for i in firsts[start:]:
+            if i not in picks and is_wide(video.at(strokes.frame_num[i] / fps + offset), H):
+                picks.append(i)
+                break
+    return picks
 
 
 def strip(video, strokes, rows, fps, offset, scale):
@@ -102,7 +130,7 @@ def main():
     ap.add_argument('--match', type=int, required=True)
     ap.add_argument('--video', help='default videos/match<N>.mp4')
     ap.add_argument('--offset', type=float, help='seconds; default: saved value or 0')
-    ap.add_argument('--rallies', type=int, nargs=3, default=[0, 20, 50], help='rally indices to show')
+    ap.add_argument('--rallies', type=int, nargs=3, help='rally indices to show; default: 3 spread-out rallies that open on the wide camera')
     ap.add_argument('--save', action='store_true', help='headless: save config and strip image')
     ap.add_argument('--check', action='store_true', help='write the 9-frame landing contact sheet')
     a = ap.parse_args()
@@ -115,7 +143,7 @@ def main():
     saved = (yaml.safe_load(CONFIG.read_text()) or {}).get(f'ShuttleSet:{a.match}', {}) if CONFIG.exists() else {}
     offset = a.offset if a.offset is not None else saved.get('offset', 0.0)
     firsts = strokes.groupby(['set_num', 'rally']).head(1).index
-    rows = [firsts[min(i, len(firsts) - 1)] for i in a.rallies]
+    rows = [firsts[min(i, len(firsts) - 1)] for i in a.rallies] if a.rallies else wide_starts(video, strokes, firsts, fps, offset, scale, a.match)
     print(f'video {video.size} @ {video.fps}fps | annotation fps {fps} | scale {scale[0]:.3f}')
     OUT.mkdir(parents=True, exist_ok=True)
 
