@@ -1,0 +1,14 @@
+ShuttleSet:13:
+  video: videos/match13.mp4
+  offset: 0.0
+  fps: 25.0
+  resolution:
+  - 1920
+  - 1080
+  annotation_fps: 25.0
+  annotation_resolution:
+  - 1280
+  - 720
+  scale:
+  - 1.5
+  - 1.5
