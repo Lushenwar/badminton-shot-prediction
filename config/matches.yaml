@@ -12,3 +12,4 @@ ShuttleSet:13:
   scale:
   - 1.5
   - 1.5
+  zone_convention: camera_fixed

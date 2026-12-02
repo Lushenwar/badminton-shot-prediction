@@ -116,10 +116,10 @@ def contact_sheet(video, strokes, fps, offset, scale, n=9):
 
 def save(match, video_path, video, fps, offset, scale):
     cfg = yaml.safe_load(CONFIG.read_text()) if CONFIG.exists() else {}
-    cfg[f'ShuttleSet:{match}'] = {
+    cfg.setdefault(f'ShuttleSet:{match}', {}).update({
         'video': Path(video_path).as_posix(), 'offset': round(offset, 3), 'fps': video.fps,
         'resolution': list(video.size), 'annotation_fps': fps, 'annotation_resolution': list(ANNOTATION_RES),
-        'scale': [round(scale[0], 6), round(scale[1], 6)]}
+        'scale': [round(scale[0], 6), round(scale[1], 6)]})  # merge: keep zone_convention etc.
     CONFIG.parent.mkdir(exist_ok=True)
     CONFIG.write_text(yaml.safe_dump(cfg, sort_keys=False))
     print(f'Saved {CONFIG.relative_to(ROOT)}: offset={offset:.3f}s')
