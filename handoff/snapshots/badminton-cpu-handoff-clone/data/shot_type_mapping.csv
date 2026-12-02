@@ -1,0 +1,20 @@
+raw_type,english_class
+發短球,serve
+發長球,serve
+殺球,smash
+點扣,smash
+切球,drop
+過度切球,drop
+長球,clear/lift
+挑球,clear/lift
+放小球,net shot
+勾球,net shot
+推球,push/rush
+撲球,push/rush
+平球,drive
+小平球,drive
+後場抽平球,drive
+擋小球,defensive return
+防守回抽,defensive return
+防守回挑,defensive return
+未知球種,other
