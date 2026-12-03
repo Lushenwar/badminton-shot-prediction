@@ -12,5 +12,5 @@ repo (root `src/`, `outputs/`, `data/`) is the `badminton-shot-prediction-handof
 
 The raw ShuttleSet source (`shuttle-source.zip`) is unpacked at `data/raw/shuttle-source/`.
 
-The two full-repo snapshots (`snapshots/`) were removed: they duplicated the root `src/`, `outputs/` and the
-checkpoints in `outputs/checkpoints/` byte for byte. They remain in git history before this commit.
+The two full-repo snapshots (`snapshots/`) were removed: their checkpoints were byte-identical to `outputs/checkpoints/`,
+and the rest duplicated the root `src/` and `outputs/` (one held an older `src/analysis.py`). They remain in git history before this commit.

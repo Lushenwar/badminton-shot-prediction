@@ -1,7 +1,8 @@
 """One-command training, evaluation, and video handoff campaign.
 
 Run on CUDA: python -m src.campaign --source ../shuttle-source --max-hours 4
-Use --quick --device cpu --no-record for a short end-to-end integration test.
+Use --quick --device cpu for a short end-to-end integration test.
+--record also writes results to the Qualia training platform (needs its `qualia` module).
 """
 from __future__ import annotations
 import argparse
@@ -9,9 +10,7 @@ import asyncio
 import csv
 import json
 import logging
-import os
 from pathlib import Path
-import subprocess
 import time
 import numpy as np
 import torch
@@ -147,7 +146,7 @@ async def main(args):
         raise RuntimeError('Empty split')
     log.info('Examples by split: %s', {k: len(v) for k,v in groups.items()})
     table = history = None
-    if not args.no_record:
+    if args.record:
         import qualia
         table = qualia.table('badminton-area-evaluation', title='Held-out area model comparison')
         history = qualia.table('badminton-area-training-history', title='Training and validation metrics')
@@ -218,22 +217,10 @@ async def main(args):
     from .analysis import create_figures
     create_figures(data, groups, paths, results, output, device, quick=args.quick)
     if not args.quick:
-        if output.resolve() == (ROOT / 'outputs').resolve():
-            from .handoff import write_readme
-            write_readme(results, split, output)
-        else:
-            log.info('Custom output directory: leaving the repository README unchanged')
         for pattern in ['sweep_*_best.pt','sweep_*_latest.pt','ensemble_seed*_best.pt','ensemble_seed*_latest.pt','ablation_latest.pt']:
             for path in (output / 'checkpoints').glob(pattern):
                 path.unlink()
     log.info('Campaign finished; results saved to %s', output)
-    if args.push:
-        env = os.environ.copy()
-        env.update({'GIT_TERMINAL_PROMPT':'0', 'GIT_CONFIG_COUNT':'2', 'GIT_CONFIG_KEY_0':'http.extraHeader', 'GIT_CONFIG_VALUE_0':'Authorization: Basic ' + env.get('QUALIA_GITHUB_BASIC',''), 'GIT_CONFIG_KEY_1':'http.followRedirects', 'GIT_CONFIG_VALUE_1':'false'})
-        files = ['.gitignore','README.md','requirements.txt','config','src','data','outputs']
-        subprocess.run(['git','add',*files], cwd=ROOT, check=True, env=env)
-        subprocess.run(['git','-c','user.name=Qualia','-c','user.email=noreply@quadrillion.io','commit','-m','Train area-based shot prediction models','-m','Co-authored-by: Qualia <noreply@quadrillion.io>'], cwd=ROOT, check=True, env=env)
-        subprocess.run(['git','push','-u','origin','main'], cwd=ROOT, check=True, env=env)
 
 
 def cli():
@@ -243,8 +230,7 @@ def cli():
     parser.add_argument('--device', choices=['cpu','cuda'], default='cuda')
     parser.add_argument('--max-hours', type=float, default=4.0)
     parser.add_argument('--quick', action='store_true')
-    parser.add_argument('--no-record', action='store_true')
-    parser.add_argument('--push', action='store_true')
+    parser.add_argument('--record', action='store_true', help='also write results to Qualia (optional)')
     args = parser.parse_args()
     asyncio.run(main(args))
 
