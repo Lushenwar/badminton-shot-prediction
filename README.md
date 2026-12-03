@@ -84,7 +84,7 @@ Direction relative to the hitter (straight / middle / cross) was tried and dropp
 - `overlay/people.py`: player segmentation.
 - `overlay/render.py`: draws the overlay.
 
-Render a clip with `python -m overlay.render --match 13 --start 695 --duration 10 --out outputs/videos/clip.mp4`. This needs `videos/match13.mp4`, which is not in the repo; download it yourself from the BWF TV stream listed in `data/splits.json`. Broadcast footage belongs to BWF and is shown for demonstration only.
+Render a clip with `python -m overlay.render --match 13 --start 695 --duration 10 --out outputs/videos/clip.mp4`. This needs the broadcast video at `videos/match13.mp4`, which is not in the repo (`videos/` is gitignored). Download it yourself from the BWF TV link in `data/splits.json`, for example `yt-dlp -f "bv*[height<=1080]+ba/b" --merge-output-format mp4 -o videos/match13.mp4 https://www.youtube.com/watch?v=boQC4J4E1ZQ`. Broadcast footage belongs to BWF and is shown for demonstration only.
 
 ## Dataset and citation
 
