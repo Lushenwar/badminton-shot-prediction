@@ -4,6 +4,8 @@
 
 *Live predictions on a held-out match. Click for the full 1080p clip.*
 
+A small transformer (`src/model.py`) trained on the ShuttleSet dataset of professional badminton rallies. Given the strokes so far in a rally, it predicts the next player's shot type, where the shuttle will land (16 court zones), and whether that shot ends the rally. Its inputs are past shot types, court-area codes, player identity, score and rally order. Three seeds are ensembled. The predictions are drawn over broadcast footage of a match the model never saw during training or model selection.
+
 ## Headline
 
 On held-out test matches, the three-seed ensemble improves:
@@ -12,51 +14,7 @@ On held-out test matches, the three-seed ensemble improves:
 
 These gains are real but modest. Next-shot prediction is a noisy task: players disguise their shots on purpose, and even the best model's top guess is wrong almost half the time.
 
-This model predicts the next shot type, annotated landing area (codes 1–16), and whether that recorded shot ends the rally. It uses past stroke types, area codes, player identity, score and rally order. Raw screen coordinates are excluded from model inputs. It does not estimate a 12×24 heatmap or meter distances.
-
-## Evaluation
-
-Matches, not strokes, were split into train, validation, test and demo groups. Shared match folders were deduplicated before splitting. Model selection uses validation shot NLL; test and demo were not used to select configurations. A prediction is evaluated for a stroke only when a preceding recorded stroke exists; landing metrics exclude missing area labels and end AUC excludes terminal rows with unknown point winner. Frequency baselines use smoothed previous-shot frequencies; the player baseline also conditions on the next player's training vocabulary ID. The no-player ablation removes both past and next-player embeddings. `single_seed` uses the same architecture, optimization settings and seed as the ablation, making it the more controlled identity comparison; `ensemble` averages three seeds.
-
-| Population | Method | Top-1 | Top-3 | Shot NLL | Zone NLL | Zone accuracy | End AUC |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| test | global | 0.483 | 0.902 | 1.195 | 2.182 | 0.195 | 0.548 |
-| demo | global | 0.481 | 0.937 | 1.190 | 2.200 | 0.201 | 0.564 |
-| test | per_player | 0.498 | 0.897 | 1.226 | 2.243 | 0.207 | 0.580 |
-| demo | per_player | 0.485 | 0.932 | 1.179 | 2.205 | 0.203 | 0.568 |
-| test | ablation | 0.511 | 0.922 | 1.139 | 2.094 | 0.282 | 0.596 |
-| demo | ablation | 0.510 | 0.940 | 1.150 | 2.098 | 0.289 | 0.618 |
-| test | ensemble | 0.533 | 0.926 | 1.112 | 2.065 | 0.290 | 0.633 |
-| demo | ensemble | 0.519 | 0.944 | 1.114 | 2.048 | 0.304 | 0.628 |
-| test | single_seed | 0.526 | 0.923 | 1.130 | 2.083 | 0.284 | 0.629 |
-| demo | single_seed | 0.522 | 0.944 | 1.124 | 2.065 | 0.306 | 0.620 |
-
-Demo matches 13 and 19 number left/right zones on the near half from the camera's view while most training matches mirror them, so their near-half zone codes are mirrored into the training convention before prediction and scoring (`tools/fix_demo_zones.py`). Full population counts and metrics are in `outputs/results.csv`; the split and demo URLs are in `data/splits.json`. On the demo matches the ensemble has the lowest landing-zone NLL (2.048, vs 2.098–2.205 for the others) and ties `single_seed` for the best shot top-3 accuracy (0.944, vs 0.940 for the no-player ablation). The demo frames were checked for strictly increasing order within rallies, and annotation-to-video alignment was verified for demo match 13 (offset 0 s, `config/matches.yaml`); video reuse rights require separate verification. The audit is in `outputs/audit/shuttleset_data_audit.md`.
-
-## CPU inference
-
-Use Python 3.11+ and install `pip install -r requirements.txt`. The model weights are under `outputs/checkpoints/`. Each completed past stroke must have an English `shot_type` or Chinese `type`, `player_name`, `ball_round`, `self_score`, `opp_score`, `landing_area`, `player_location_area`, and `opponent_location_area`. The scores are the striker's and their opponent's at that stroke. Unknown area may be `0` or `None`. Use real player names as in the source; an unseen or rare player maps to `<other>`. No current or future target fields belong in the context.
-
-```python
-from src.inference import predict_next
-rally = [{"shot_type": "serve", "player_name": "Kento MOMOTA", "ball_round": 1,
-          "self_score": 0, "opp_score": 0, "landing_area": 3,
-          "player_location_area": 8, "opponent_location_area": 8}]
-result = predict_next(rally, "Viktor AXELSEN")
-print(result["shot_type_probs"], result["landing_zone_probs"], result["rally_end_prob"])
-```
-
-`predict_next` averages ensemble checkpoint probabilities on CPU. Zone IDs refer to the dataset's raw area codes, not a pixel-space court map. Stored demo predictions are in `outputs/demo_predictions/`; they cover observed next-stroke transitions, not an unobserved stroke after the rally. The prediction for each transition uses only preceding strokes and the identity of the next player. `outputs/best_calls.csv` ranks actual shot probabilities without claiming all moments are smashes. Demo-only raw screen coordinates are in `outputs/demo_predictions/demo_pixel_coordinates.csv`; source homographies are in `data/demo_homographies.csv`. The demo overlay (`overlay/`) uses them; the homography and synchronization were checked against the broadcast video for match 13.
-
-Figures in `outputs/figures/` cover test calibration, test model comparisons, a player style map and a selected demo counterfactual. `outputs/player_style_stats.csv` and `outputs/cluster_style_stats.csv` report training-only style statistics. Counterfactual distributions are in `outputs/counterfactuals.json`, with the largest selected probability shift in `outputs/counterfactual_highlight.json`; a swap can be outside the range of plausible real-match contexts.
-
-## Reproduction and limitations
-
-The ShuttleSet source (CoachAI-Projects revision `45517f7d4cb936b03f3eabf939cc7959d39226fe`) is included at `data/raw/shuttle-source/`. For a new CUDA run, choose a fresh output directory, for example `python -m src.campaign --source data/raw/shuttle-source --output outputs/reproduction-run`; add `--quick --device cpu` for a short CPU check. The command refuses to overwrite existing campaign results. `--max-hours` limits training wall time; checkpoints, progress logs and curves are saved in the selected output directory. `--record` optionally logs results to the original training platform and is not needed to reproduce anything. The UMAP map uses one seed's learned player embeddings and its cluster statistics use training matches. A player swap changes only the query identity while retaining observed history; it is a model counterfactual, not evidence of causal player behavior.
-
-Folders: `src/` contains loading, model, training, evaluation, inference and analysis; `data/` contains the mapping and split; `config/` contains defaults; `outputs/` contains checkpoints, audit, metrics, figures and demo predictions. The raw ShuttleSet source used for training is included under `data/raw/shuttle-source/`. The source repository's MIT license is copied to `data/upstream_LICENSE.txt`; broadcast-video rights require separate verification.
-
-## Demo video overlay
+## How the overlay works
 
 The model's next-shot predictions are drawn over broadcast footage of held-out demo match 13 (Momota vs Axelsen, Malaysia Masters 2020). The match was never used for training or model selection. Final clips, at 0.75x speed and 1080p:
 
@@ -84,7 +42,60 @@ Direction relative to the hitter (straight / middle / cross) was tried and dropp
 - `overlay/people.py`: player segmentation.
 - `overlay/render.py`: draws the overlay.
 
-Render a clip with `python -m overlay.render --match 13 --start 695 --duration 10 --out outputs/videos/clip.mp4`. This needs the broadcast video at `videos/match13.mp4`, which is not in the repo (`videos/` is gitignored). Download it yourself from the BWF TV link in `data/splits.json`, for example `yt-dlp -f "bv*[height<=1080]+ba/b" --merge-output-format mp4 -o videos/match13.mp4 https://www.youtube.com/watch?v=boQC4J4E1ZQ`. Broadcast footage belongs to BWF and is shown for demonstration only.
+## Evaluation
+
+Matches, not individual strokes, were split into train, validation, test and demo sets, and configurations were selected on validation shot NLL only. `global` and `per_player` are smoothed frequency baselines, `ablation` is the model without player embeddings, `single_seed` is one seed of the selected model, and `ensemble` averages three seeds.
+
+| Population | Method | Top-1 | Top-3 | Shot NLL | Zone NLL | Zone accuracy | End AUC |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| test | global | 0.483 | 0.902 | 1.195 | 2.182 | 0.195 | 0.548 |
+| demo | global | 0.481 | 0.937 | 1.190 | 2.200 | 0.201 | 0.564 |
+| test | per_player | 0.498 | 0.897 | 1.226 | 2.243 | 0.207 | 0.580 |
+| demo | per_player | 0.485 | 0.932 | 1.179 | 2.205 | 0.203 | 0.568 |
+| test | ablation | 0.511 | 0.922 | 1.139 | 2.094 | 0.282 | 0.596 |
+| demo | ablation | 0.510 | 0.940 | 1.150 | 2.098 | 0.289 | 0.618 |
+| test | ensemble | 0.533 | 0.926 | 1.112 | 2.065 | 0.290 | 0.633 |
+| demo | ensemble | 0.519 | 0.944 | 1.114 | 2.048 | 0.304 | 0.628 |
+| test | single_seed | 0.526 | 0.923 | 1.130 | 2.083 | 0.284 | 0.629 |
+| demo | single_seed | 0.522 | 0.944 | 1.124 | 2.065 | 0.306 | 0.620 |
+
+All metrics are in `outputs/results.csv`. The data audit is in `outputs/audit/shuttleset_data_audit.md`. Methodology, caveats and the demo-match zone fix are described in [`docs/evaluation.md`](docs/evaluation.md).
+
+## Usage
+
+Python 3.11+.
+
+**Predict the next shot on CPU.** Install with `pip install -r requirements.txt`; the weights are in `outputs/checkpoints/`.
+
+```python
+from src.inference import predict_next
+rally = [{"shot_type": "serve", "player_name": "Kento MOMOTA", "ball_round": 1,
+          "self_score": 0, "opp_score": 0, "landing_area": 3,
+          "player_location_area": 8, "opponent_location_area": 8}]
+result = predict_next(rally, "Viktor AXELSEN")
+print(result["shot_type_probs"], result["landing_zone_probs"], result["rally_end_prob"])
+```
+
+Each past stroke needs `shot_type` (English) or `type` (Chinese), `player_name`, `ball_round`, `self_score`, `opp_score`, `landing_area`, `player_location_area` and `opponent_location_area`. Scores are the striker's and their opponent's at that stroke. An unknown area may be `0` or `None`. Use player names as they appear in the source; an unseen or rare player maps to `<other>`. Zone IDs are the dataset's raw area codes.
+
+**Render the overlay.** The overlay also needs `pip install opencv-python pillow ultralytics` and `ffmpeg` on the PATH. The broadcast video goes in `videos/match13.mp4`; it isn't in the repo because `videos/` is gitignored. Download it from the BWF TV link in `data/splits.json`, for example:
+
+```
+yt-dlp -f "bv*[height<=1080]+ba/b" --merge-output-format mp4 -o videos/match13.mp4 https://www.youtube.com/watch?v=boQC4J4E1ZQ
+python -m overlay.render --match 13 --start 695 --duration 10 --out outputs/videos/clip.mp4
+```
+
+Broadcast footage belongs to BWF and is shown for demonstration only.
+
+**Retrain.** The ShuttleSet source is included at `data/raw/shuttle-source/`. Run `python -m src.campaign --source data/raw/shuttle-source --output outputs/reproduction-run` on CUDA, or add `--quick --device cpu` for a short check. It refuses to overwrite existing results. `--max-hours` limits training time.
+
+**Repo layout:**
+- `src/`: data loading, model, training, evaluation, inference and analysis.
+- `data/`: shot-type mapping, split, and the raw ShuttleSet source.
+- `config/`: model defaults and the video alignment.
+- `outputs/`: checkpoints, metrics, figures, demo predictions and the final clips.
+- `overlay/` and `tools/`: the video overlay.
+- `handoff/`: the archive from the training platform.
 
 ## Dataset and citation
 
