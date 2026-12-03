@@ -4,6 +4,14 @@
 
 *Live predictions on a held-out match. Click for the full 1080p clip.*
 
+## Headline
+
+On held-out test matches, the three-seed ensemble improves:
+- **Top-1 shot-type accuracy** from 48.3% (frequency baseline) to 53.3%.
+- **Landing-zone accuracy** from 19.5% to 29.0%.
+
+These gains are real but modest. Next-shot prediction is a noisy task: players disguise their shots on purpose, and even the best model's top guess is wrong almost half the time.
+
 This model predicts the next shot type, annotated landing area (codes 1–16), and whether that recorded shot ends the rally. It uses past stroke types, area codes, player identity, score and rally order. Raw screen coordinates are excluded from model inputs. It does not estimate a 12×24 heatmap or meter distances.
 
 ## Evaluation
