@@ -1,8 +1,0 @@
-numpy==1.26.4
-pandas==2.2.3
-scikit-learn==1.6.1
-matplotlib==3.9.2
-umap-learn==0.5.12
-PyYAML==6.0.2
-tqdm==4.67.1
-torch==2.5.1

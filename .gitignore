@@ -9,3 +9,6 @@ videos/
 outputs/videos/
 outputs/alignment/
 outputs/cache/
+
+# duplicate repo snapshots from the training handoff (removed; see handoff/README.md)
+handoff/snapshots/
